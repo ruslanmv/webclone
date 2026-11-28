@@ -54,6 +54,8 @@ class LiveTest(unittest.TestCase):
             # The person, on the live page: tap the e-mail box, type, tap the password box, type, log in.
             q = f"?k={key}"
             self.assertEqual(c.get(f"/live/api/frame{q}").headers["content-type"], "image/jpeg")
+            c.post(f"/live/api/key{q}", json={"text": "wrong@mistake.example"})
+            c.post(f"/live/api/key{q}", json={"clear": True})  # the Clear button
             c.post(f"/live/api/key{q}", json={"text": "me@example.com"})
             c.post(f"/live/api/key{q}", json={"key": "Tab"})
             c.post(f"/live/api/key{q}", json={"text": "hunter2-secret"})

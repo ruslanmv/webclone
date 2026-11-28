@@ -88,6 +88,25 @@ async def focused_field(page: Any) -> dict[str, Any]:
         return {"editable": False}
 
 
+CLEAR = """() => {
+  let el = document.activeElement;
+  while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+  if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.select) { el.select(); return true; }
+  return false;
+}"""
+
+
+async def clear_focused(page: Any) -> None:
+    """Select everything in the focused field, then delete it, the way a person would: the site
+    sees ordinary key events, so its own checks (and React-style inputs) stay in step."""
+    selected = False
+    with contextlib.suppress(Exception):
+        selected = bool(await page.evaluate(CLEAR))
+    if not selected:
+        await page.keyboard.press("ControlOrMeta+A")
+    await page.keyboard.press("Backspace")
+
+
 def follow_popups(s: Session) -> None:
     """Sign-in buttons often open a pop-up window (Google, Apple): show it while it is open, then
     return to the page that opened it."""
@@ -254,6 +273,10 @@ def make_router() -> APIRouter:
     async def key(body: dict[str, Any], k: str = Query("")) -> dict[str, Any]:
         """The person's typing. Not logged, not stored, never returned."""
         s = await current(k)
+        if body.get("clear"):
+            # Empty the focused field in one go (owner, 2026-11-28: a mistyped e-mail must be easy to
+            # cancel; Backspace removes one letter and cannot reach text typed before the last tap).
+            await clear_focused(s.walker.page)
         if body.get("text"):
             await s.walker.page.keyboard.insert_text(str(body["text"])[:500])
         if body.get("key") in KEYS:
@@ -316,7 +339,7 @@ background:#1a1a20;color:#fff;font:600 14px system-ui;padding:0 12px}.go{backgro
 <div id="lab" style="display:none;padding:6px 10px 0;color:#ff8aa5;font-size:13px"></div>
 <div class="kb"><input id="t" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
 placeholder="Tap a field in the picture, then type"><button id="eye" title="Show">👁</button>
-<button id="send" title="Next field">Next ⇥</button><button id="en">⏎</button><button id="bs">⌫</button></div></div>
+<button id="send" title="Next field">Next ⇥</button><button id="en">⏎</button><button id="bs">⌫</button><button id="clr" title="Clear the field">✕</button></div></div>
 <script>
 const k=new URLSearchParams(location.search).get('k');const q='?k='+encodeURIComponent(k);
 const f=document.getElementById('f');let busy=false;
@@ -348,6 +371,7 @@ t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();tq=tq.th
 document.getElementById('send').onclick=()=>{tq=tq.then(()=>post('key',{key:'Tab'})).then(()=>{t.value='';sent='';setTimeout(frame,300)})};
 document.getElementById('en').onclick=()=>{tq=tq.then(()=>post('key',{key:'Enter'})).then(()=>{t.value='';sent='';setTimeout(frame,600)})};
 document.getElementById('bs').onclick=()=>post('key',{key:'Backspace'}).then(frame);
+document.getElementById('clr').onclick=()=>{tq=tq.then(()=>post('key',{clear:true})).then(()=>{t.value='';sent='';t.focus();setTimeout(frame,200)})};
 document.getElementById('eye').onclick=()=>{t.type=t.type==='password'?'text':'password'};
 document.getElementById('up').onclick=()=>post('scroll',{dy:-500}).then(frame);
 document.getElementById('dn').onclick=()=>post('scroll',{dy:500}).then(frame);
