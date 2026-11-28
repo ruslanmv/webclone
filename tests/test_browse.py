@@ -7,7 +7,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from webclone.browse import STOP, Refused, Walker, host_allowed
+from webclone.browse import PAYMENT, PAYMENT_PATH, Refused, Walker, host_allowed
 
 PAGES = {
     "index.html": (
@@ -17,10 +17,13 @@ PAGES = {
         "<label><input type='radio' name='b' value='curvy'> Curvy</label>"
         "<input type='text' aria-label='Name' value='typed-secret'>"
         "<input type='password' aria-label='Password'>"
-        "<a href='next.html'>NEXT</a><button>Sign up</button>"
+        "<input type='text' aria-label='Card number' name='cardnumber'>"
+        "<a href='next.html'>NEXT</a><button>Upgrade to Premium</button>"
+        "<a href='checkout/'>Plans</a>"
         "<a href='https://elsewhere.example/'>Away</a>"
     ),
     "next.html": "<title>Next</title><h1>Summary</h1><button>Bring my AI To Life</button>",
+    "checkout/index.html": "<title>Pay</title><h1>Checkout</h1>",
 }
 
 
@@ -36,19 +39,22 @@ def browser_available() -> bool:
 
 
 class RulesTest(unittest.TestCase):
-    def test_hosts_and_final_actions(self) -> None:
+    def test_hosts_and_the_payment_guard(self) -> None:
         self.assertTrue(host_allowed("https://app.example.com/x", {"example.com"}))
         self.assertFalse(host_allowed("https://example.com.evil.net/", {"example.com"}))
-        for label in (
-            "Sign up",
-            "Log in",
-            "Create Free Account",
-            "Bring my AI To Life",
-            "Checkout",
-        ):
-            self.assertTrue(STOP.search(label), label)
-        for label in ("NEXT", "Back", "Curvy", "Generate random name", "Choose Voice"):
-            self.assertFalse(STOP.search(label), label)
+        paying = ("Checkout", "Pay now", "Upgrade to Premium", "Buy tokens", "Subscribe", "Billing")
+        paying += ("Add card", "Top up", "Premium -70%", "Start free trial")
+        for label in paying:
+            self.assertTrue(PAYMENT.search(label), label)
+        # Only payment is guarded: creating, publishing and account actions are the agent's to take.
+        free = ("NEXT", "Back", "Curvy", "Sign up", "Log in", "Bring my AI To Life", "Publish")
+        free += ("Create character", "Delete", "Payload", "Display settings")
+        for label in free:
+            self.assertFalse(PAYMENT.search(label), label)
+        for path in ("/checkout", "/billing/history", "/premium", "/pricing?x", "/plans", "/cart"):
+            self.assertTrue(PAYMENT_PATH.search(path), path)
+        for path in ("/characters/new4", "/planet", "/paypal-docs-free", "/my-ai"):
+            self.assertFalse(PAYMENT_PATH.search(path), path)
 
 
 @unittest.skipUnless(browser_available(), "no Playwright browser")
@@ -59,6 +65,7 @@ class WalkerTest(unittest.TestCase):
         self.addCleanup(site.cleanup)
         self.addCleanup(out.cleanup)
         for name, body in PAGES.items():
+            (Path(site.name) / name).parent.mkdir(parents=True, exist_ok=True)
             (Path(site.name) / name).write_text(body, encoding="utf-8")
 
         class Quiet(SimpleHTTPRequestHandler):
@@ -84,10 +91,15 @@ class WalkerTest(unittest.TestCase):
                 self.assertEqual(labels["Body"].get("state"), "selected")
                 self.assertNotIn("typed-secret", json.dumps(first))
                 self.assertIn("Create", first["headings"])
-                with self.assertRaisesRegex(Refused, "final or account"):
-                    await w.click("Sign up")
+                with self.assertRaisesRegex(Refused, "payment or billing action"):
+                    await w.click("Upgrade to Premium")
+                with self.assertRaisesRegex(Refused, "payment or billing area"):
+                    await w.click("Plans")
+                self.assertIn("Create", (await w.screen())["headings"])  # sent back, not left there
                 with self.assertRaisesRegex(Refused, "password"):
                     await w.type_text("Password", "x")
+                with self.assertRaisesRegex(Refused, "card"):
+                    await w.type_text("Card number", "4242")
                 picked = await w.click("Curvy")
                 state = {c["label"]: c.get("state", "") for c in picked["controls"]}
                 self.assertIn("checked", state["Curvy"])
@@ -95,8 +107,8 @@ class WalkerTest(unittest.TestCase):
                     await w.click("Away")
                 summary = await w.click("NEXT")
                 self.assertIn("Summary", summary["headings"])
-                with self.assertRaises(Refused):
-                    await w.click("Bring my AI To Life")
+                done = await w.click("Bring my AI To Life")  # not a payment: the agent may press it
+                self.assertIn("Summary", done["headings"])
                 back = await w.back()
                 self.assertIn("Create", back["headings"])
                 saved = sorted(p.name for p in (self.out / "captures").iterdir())

@@ -14,13 +14,15 @@ python -m playwright install chromium   # skip when a Chromium for this Playwrig
 
 - **Leave the hosts you name.** Every command needs `--allow-host`; a link or redirect elsewhere is
   refused and the page goes back to the last allowed screen.
-- **Sign in, pay, create, publish or delete.** Buttons that read like that (sign up, log in, create
-  account, continue with…, subscribe, upgrade, buy, checkout, publish, submit, delete, "bring … to
-  life", "create her/character") are reported, not pressed. The tool maps a flow and stops before its
-  final action. Screens behind a sign-in are captured by a person in their own browser with the
-  *Capture this tab* extension (`docs/STRUCTURE_MCP.md`).
-- **Touch secrets.** It never types into password, e-mail, phone, card or file fields, never reads
-  or returns cookies or storage, and starts every run in a fresh browser that keeps nothing.
+- **Pay.** The one action guard: it never spends the person's money. Buttons that read as paying
+  (pay, buy, purchase, checkout, subscribe, upgrade, premium, billing, top up, add card or credits,
+  place order, renew, start trial) are reported, not pressed; a billing page (checkout, billing,
+  payment, subscription, pricing, plans, upgrade, wallet, cart) is left at once; card and bank fields
+  are never typed into. Everything else — creating, publishing, changing settings in the account the
+  person signed in to — the agent may do.
+- **Handle passwords.** It never types into a password field: the person signs in themselves in the
+  shared window (`handoff`). Cookies and storage are never read or returned, and every run starts in
+  a fresh browser that keeps nothing.
 - **Return what was typed.** Controls carry labels and states (checked, selected, pressed,
   disabled), never field values; saved captures go through the same cleaner as the extension's.
 
@@ -57,8 +59,8 @@ This repository is ready for Claude Code: `.mcp.json` declares both servers (ena
 2. It opens the site in a **visible window on your computer** and asks whether you want to sign in.
 3. If yes, it hands the window to you (`handoff`) and stops acting. You sign in on the site's own
    page, in that window, then say "done". Your password goes only to the site.
-4. Claude resumes (`resume`) and browses as you, inside that site, saving each screen; it still
-   stops before sign-up, payment, publish, delete and final create buttons.
+4. Claude resumes (`resume`) and browses as you, inside that site, saving each screen. It may
+   create, publish and change things there; it never pays.
 5. `close` discards the window and its session.
 
 ```sh
