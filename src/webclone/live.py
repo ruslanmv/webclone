@@ -65,6 +65,49 @@ class Session:
         shutil.rmtree(self.dir, ignore_errors=True)
 
 
+FOCUSED = """() => {
+  let el = document.activeElement;
+  while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+  if (!el) return { editable: false };
+  const tag = el.tagName.toLowerCase();
+  const type = (el.getAttribute('type') || 'text').toLowerCase();
+  const editable = el.isContentEditable || tag === 'textarea' ||
+    (tag === 'input' && !['button','submit','checkbox','radio','range','file','hidden','image','reset'].includes(type));
+  if (!editable) return { editable: false };
+  const label = el.getAttribute('aria-label') || el.getAttribute('placeholder') ||
+    (el.labels && el.labels[0] && el.labels[0].innerText) || el.getAttribute('name') || 'text field';
+  return { editable: true, secret: type === 'password', label: label.replace(/\\s+/g, ' ').trim().slice(0, 40) };
+}"""
+
+
+async def focused_field(page: Any) -> dict[str, Any]:
+    """Whether the page's focused element takes text: its label and whether it is secret, never its value."""
+    try:
+        return dict(await page.evaluate(FOCUSED))
+    except Exception:  # noqa: BLE001 - a page mid-navigation
+        return {"editable": False}
+
+
+def follow_popups(s: Session) -> None:
+    """Sign-in buttons often open a pop-up window (Google, Apple): show it while it is open, then
+    return to the page that opened it."""
+    page = s.walker.page
+    if page is None:
+        return
+
+    def opened(popup: Any) -> None:
+        previous = s.walker.page
+        s.walker.page = popup
+
+        def closed(_: Any) -> None:
+            if s.walker.page is popup:
+                s.walker.page = previous
+
+        popup.on("close", closed)
+
+    page.context.on("page", opened)
+
+
 def make_router() -> APIRouter:
     router = APIRouter()
     state: dict[str, Session | None] = {"s": None}
@@ -99,6 +142,7 @@ def make_router() -> APIRouter:
             await s.close()
             state["s"] = None
             return refused(error)
+        follow_popups(s)
         base = str(request.base_url).rstrip("/")
         return {"key": s.key, "live_url": f"{base}/live?k={s.key}", "screen": screen}
 
@@ -195,8 +239,16 @@ def make_router() -> APIRouter:
         size = s.walker.page.viewport_size or PHONE
         x = min(max(float(body.get("x", 0)), 0.0), 1.0) * size["width"]
         y = min(max(float(body.get("y", 0)), 0.0), 1.0) * size["height"]
-        await s.walker.page.mouse.click(x, y)
-        return {"ok": True}
+        page = s.walker.page
+        # A real phone tap (touch events) where the site expects one, else a mouse click; then say
+        # whether a text field now has focus, so the person's keyboard can open for it (first live
+        # test: the tap focused Google's e-mail box, but nothing on the phone invited typing).
+        try:
+            await page.touchscreen.tap(x, y)
+        except Exception:  # noqa: BLE001 - a context without touch
+            await page.mouse.click(x, y)
+        await page.wait_for_timeout(250)
+        return {"ok": True, **(await focused_field(page))}
 
     @router.post("/live/api/key")
     async def key(body: dict[str, Any], k: str = Query("")) -> dict[str, Any]:
@@ -205,7 +257,8 @@ def make_router() -> APIRouter:
         if body.get("text"):
             await s.walker.page.keyboard.insert_text(str(body["text"])[:500])
         if body.get("key") in KEYS:
-            await s.walker.page.keyboard.press(str(body["key"]))
+            for _ in range(max(1, min(int(body.get("times", 1)), 200))):
+                await s.walker.page.keyboard.press(str(body["key"]))
         return {"ok": True}
 
     @router.post("/live/api/scroll")
@@ -260,24 +313,40 @@ background:#1a1a20;color:#fff;font:600 14px system-ui;padding:0 12px}.go{backgro
 <button id="bk" title="Back">◀</button><button id="up">▲</button><button id="dn">▼</button>
 <button class="go" id="done">Hand to AI</button></div>
 <div class="view"><img id="f" alt="The shared browser"></div>
+<div id="lab" style="display:none;padding:6px 10px 0;color:#ff8aa5;font-size:13px"></div>
 <div class="kb"><input id="t" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
-placeholder="Type into the selected field"><button id="eye" title="Show">👁</button>
-<button id="send">Type</button><button id="en">⏎</button><button id="bs">⌫</button></div></div>
+placeholder="Tap a field in the picture, then type"><button id="eye" title="Show">👁</button>
+<button id="send" title="Next field">Next ⇥</button><button id="en">⏎</button><button id="bs">⌫</button></div></div>
 <script>
 const k=new URLSearchParams(location.search).get('k');const q='?k='+encodeURIComponent(k);
 const f=document.getElementById('f');let busy=false;
 const post=(p,b)=>fetch('/live/api/'+p+q,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
 function frame(){if(busy)return;busy=true;const i=new Image();i.onload=()=>{f.src=i.src;busy=false};
 i.onerror=()=>{busy=false};i.src='/live/api/frame'+q+'&t='+Date.now()}
-setInterval(frame,700);frame();
+setInterval(frame,500);frame();
 async function state(){try{const s=await (await fetch('/live/api/state'+q)).json();
 document.getElementById('st').innerHTML=(s.paused?'<b>Your turn</b> — sign in, then tap Hand to AI':'<b>AI is browsing</b> — you can watch')+' · '+(s.site||[]).join(',')}
 catch(e){document.getElementById('st').textContent='Session closed.'}}
 setInterval(state,2000);state();
-f.addEventListener('click',e=>{const r=f.getBoundingClientRect();post('tap',{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}).then(frame)});
-const t=document.getElementById('t');
-document.getElementById('send').onclick=()=>{if(!t.value)return;post('key',{text:t.value});t.value='';setTimeout(frame,300)};
-document.getElementById('en').onclick=()=>post('key',{key:'Enter'}).then(()=>setTimeout(frame,500));
+const view=document.querySelector('.view');const dot=document.createElement('div');
+dot.style.cssText='position:fixed;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:rgba(240,70,111,.55);pointer-events:none;display:none';
+document.body.appendChild(dot);
+const t=document.getElementById('t');const lab=document.getElementById('lab');let sent='';
+function aim(r){if(r&&r.editable){t.type=r.secret?'password':'text';lab.textContent='Typing into: '+r.label;
+lab.style.display='block';t.value='';sent='';t.focus()}else{lab.style.display='none'}}
+f.addEventListener('click',async e=>{const r=f.getBoundingClientRect();dot.style.left=e.clientX+'px';dot.style.top=e.clientY+'px';
+dot.style.display='block';setTimeout(()=>dot.style.display='none',400);
+const res=await post('tap',{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height});
+try{aim(await res.json())}catch(x){}frame()});
+// Live typing: what changes in the box is sent as it changes (back-spaces for deletions).
+let tq=Promise.resolve();
+t.addEventListener('input',()=>{const v=t.value;let i=0;while(i<sent.length&&i<v.length&&sent[i]===v[i])i++;
+const del=sent.length-i,add=v.slice(i);sent=v;tq=tq.then(async()=>{if(del>0)await post('key',{key:'Backspace',times:del});
+if(add)await post('key',{text:add})}).then(()=>setTimeout(frame,150))});
+t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();tq=tq.then(()=>post('key',{key:'Enter'}))
+.then(()=>{t.value='';sent='';setTimeout(frame,600)})}});
+document.getElementById('send').onclick=()=>{tq=tq.then(()=>post('key',{key:'Tab'})).then(()=>{t.value='';sent='';setTimeout(frame,300)})};
+document.getElementById('en').onclick=()=>{tq=tq.then(()=>post('key',{key:'Enter'})).then(()=>{t.value='';sent='';setTimeout(frame,600)})};
 document.getElementById('bs').onclick=()=>post('key',{key:'Backspace'}).then(frame);
 document.getElementById('eye').onclick=()=>{t.type=t.type==='password'?'text':'password'};
 document.getElementById('up').onclick=()=>post('scroll',{dy:-500}).then(frame);
