@@ -5,6 +5,9 @@ It returns ordered headings, labels, buttons, tabs, and named dialogs, with a bo
 It does not visit websites, sign in, follow links, execute scripts, download assets, or read
 browser session state. The existing WebClone CLI and legacy local MCP server remain separate.
 
+To have an agent walk a site's public screens and save these captures itself, see
+[webclone-browse](BROWSE.md).
+
 ## Prepare captures
 
 Open the authorized site in your own browser and sign in on the original site's page if needed.

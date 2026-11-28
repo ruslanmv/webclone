@@ -69,12 +69,18 @@ mcp = [
 structure = [
     "mcp>=1.29,<2",
 ]
+browse = [
+    "mcp>=1.29,<2",
+    "playwright>=1.44",
+]
 
 [project.scripts]
 webclone = "webclone.cli:app"
 webclone-mcp = "webclone.mcp:main"
 webclone-structure-mcp = "webclone.structure_mcp:main"
 webclone-capture-receiver = "webclone.capture_receiver:main"
+webclone-browse = "webclone.browse:main"
+webclone-browse-mcp = "webclone.browse:mcp_main"
 
 [project.urls]
 Homepage = "https://github.com/ruslanmv/webclone"
