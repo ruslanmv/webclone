@@ -1,0 +1,12 @@
+{
+    "mcpServers": {
+        "webclone-browse": {
+            "command": "webclone-browse-mcp",
+            "args": ["--headed", "auto", "--out", "${WEBCLONE_OUT:-./webclone-runs}"]
+        },
+        "webclone-structure": {
+            "command": "webclone-structure-mcp",
+            "args": ["--create", "--capture-dir", "${WEBCLONE_OUT:-./webclone-runs}/captures"]
+        }
+    }
+}

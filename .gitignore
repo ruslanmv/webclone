@@ -85,3 +85,6 @@ download copy.py
 * *copy.py
 # Local crawl outputs
 out/
+
+# WebClone browse/capture runs (screens of other sites; never committed)
+webclone-runs/

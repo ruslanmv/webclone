@@ -230,9 +230,14 @@ def main() -> None:
     parser.add_argument("--capture-dir", type=Path, default=os.getenv("WEBCLONE_CAPTURE_DIR"))
     parser.add_argument("--transport", choices=("stdio", "streamable-http"), default="stdio")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument(
+        "--create", action="store_true", help="create the capture directory when it is missing"
+    )
     args = parser.parse_args()
     if args.capture_dir is None:
         parser.error("set --capture-dir or WEBCLONE_CAPTURE_DIR")
+    if args.create:
+        args.capture_dir.mkdir(parents=True, exist_ok=True)
     try:
         server = make_server(args.capture_dir, args.port)
     except (OSError, ValueError):

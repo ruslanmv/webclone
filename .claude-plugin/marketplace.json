@@ -1,0 +1,11 @@
+{
+    "name": "webclone",
+    "owner": { "name": "Ruslan Magana" },
+    "plugins": [
+        {
+            "name": "webclone",
+            "source": "./",
+            "description": "WebClone Browse and Structure MCP servers and the /webclone-start skill."
+        }
+    ]
+}

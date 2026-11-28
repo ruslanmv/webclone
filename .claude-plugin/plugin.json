@@ -1,0 +1,7 @@
+{
+    "name": "webclone",
+    "version": "0.2.0",
+    "description": "Walk a site's screens with you, sign in yourself in a shared window, and map its structure: WebClone Browse and Structure MCP servers plus the /webclone-start skill.",
+    "author": { "name": "Ruslan Magana" },
+    "license": "Apache-2.0"
+}

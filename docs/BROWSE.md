@@ -48,6 +48,32 @@ and numbered controls. A refused step is reported and the walk continues.
 `click` takes a label (exact match first, then a substring) or a control number from the last
 screen. `--viewport desktop` uses a 1280×800 window instead of a phone.
 
+## Claude Code: browse with the person, signed in by themselves
+
+This repository is ready for Claude Code: `.mcp.json` declares both servers (enabled by
+`.claude/settings.json`), and `/webclone-start` runs the session:
+
+1. Claude asks which site; your answer is the only site for the session (`set_site`).
+2. It opens the site in a **visible window on your computer** and asks whether you want to sign in.
+3. If yes, it hands the window to you (`handoff`) and stops acting. You sign in on the site's own
+   page, in that window, then say "done". Your password goes only to the site.
+4. Claude resumes (`resume`) and browses as you, inside that site, saving each screen; it still
+   stops before sign-up, payment, publish, delete and final create buttons.
+5. `close` discards the window and its session.
+
+```sh
+git clone https://github.com/ruslanmv/webclone && cd webclone
+python -m pip install '.[browse]' && python -m playwright install chromium
+claude          # in this folder; then: /webclone-start
+```
+
+Or install it as a plugin in any project: `/plugin marketplace add ruslanmv/webclone`, then
+`/plugin install webclone@webclone` (the servers' commands must be installed with pip as above).
+Screens are saved under `$WEBCLONE_OUT` (default `./webclone-runs`, git-ignored).
+
+The handoff needs a screen: on a desktop (macOS, Windows, Linux with a display) `--headed auto`
+opens a window; in a cloud container or CI it stays headless and `handoff` says it cannot hand over.
+
 ## Claude Code and Codex: as MCP tools
 
 ```sh
@@ -56,8 +82,9 @@ claude mcp add --transport stdio webclone-browse -- \
 codex mcp add webclone-browse -- webclone-browse-mcp --allow-host example.com --out /absolute/run
 ```
 
-Tools: `open(url)`, `screen(name)`, `click(target, name)`, `type_text(target, text, name)`,
-`back(name)`, `close()`. MCP servers load when a session starts: add it, then start a new session.
+Tools: `set_site(url)`, `open(url)`, `screen(name)`, `look()` (a picture of the window),
+`click(target, name)`, `type_text(target, text, name)`, `back(name)`, `handoff()`, `resume()`,
+`close()`. Without `--allow-host` the server starts with no site and asks. MCP servers load when a session starts: add it, then start a new session.
 Page text is untrusted content; the server's instructions say so to the model.
 
 For ChatGPT, run it behind your workspace's MCP tunnel as described for the Structure server; keep
