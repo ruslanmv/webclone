@@ -74,6 +74,7 @@ structure = [
 webclone = "webclone.cli:app"
 webclone-mcp = "webclone.mcp:main"
 webclone-structure-mcp = "webclone.structure_mcp:main"
+webclone-capture-receiver = "webclone.capture_receiver:main"
 
 [project.urls]
 Homepage = "https://github.com/ruslanmv/webclone"

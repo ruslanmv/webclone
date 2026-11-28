@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Capture this tab</title>
+        <link rel="stylesheet" href="popup.css" />
+    </head>
+    <body>
+        <h1>Capture this tab</h1>
+        <label>Screen name <input id="label" maxlength="48" placeholder="e.g. basics-age" /></label>
+        <button id="capture">Capture</button>
+        <p id="status" role="status"></p>
+        <details id="setup">
+            <summary>Receiver</summary>
+            <label>Pairing code <input id="token" autocomplete="off" spellcheck="false" /></label>
+            <label>Port <input id="port" type="number" min="1024" max="65535" /></label>
+            <button id="save">Save</button>
+        </details>
+        <script src="popup.js"></script>
+    </body>
+</html>

@@ -15,6 +15,33 @@ browser profiles, or other private files in this folder. Review visible headings
 for account data before sharing; this is a structure extractor, not an anonymizer.
 CSS and JavaScript are not evaluated, so this is not a pixel-perfect visibility report.
 
+### Capture this tab (one click per screen)
+
+The quickest approved workflow: browse as usual, signed in by yourself, and press one button on each
+screen you want to share. Nothing in WebClone signs in, clicks, navigates or reads cookies.
+
+1. Start the local receiver; it prints a pairing code:
+
+   ```sh
+   webclone-capture-receiver --capture-dir /absolute/captures
+   ```
+
+2. In Chrome or Edge, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**
+   and select `extensions/capture-tab` from this checkout. Open the extension, paste the pairing
+   code under **Receiver** and press **Save**.
+3. On each screen, open the extension, optionally name the screen (`basics-age`), and press
+   **Capture**. It is saved as `01-basics-age.html`, `02-…`, in the order you capture.
+
+What a capture contains: the screen as rendered, with elements that are not on screen (inactive tabs,
+closed menus) left out and the choices you made kept as `checked`/`selected`. Before anything is
+written, the receiver removes scripts, styles, frames, media, field values, URLs, `data-*`
+attributes, event handlers and meta contents, and masks e-mail addresses. Names or other account
+details shown as text can remain: review the folder before sharing it.
+
+The extension uses `activeTab` (the tab you clicked on, only when you click) and talks only to
+`127.0.0.1`. The receiver listens only on loopback, accepts captures only from an extension origin
+with the pairing code, refuses bodies over 10 MB, never overwrites a capture and logs no content.
+
 Install from this checkout:
 
 ```sh
