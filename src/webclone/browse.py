@@ -202,6 +202,12 @@ class Walker:
             raise
         if self.headed:  # a window the person can sign in to: a normal desktop size
             context = await self._browser.new_context(viewport={"width": 1280, "height": 860})
+        elif (
+            self.viewport == "live"
+        ):  # shared with a person's phone: a phone, at a light pixel ratio
+            device = {**self._pw.devices["iPhone 13"], "device_scale_factor": 1.5}
+            device["viewport"] = {"width": 390, "height": 780}
+            context = await self._browser.new_context(**device)
         elif self.viewport == "phone":
             device = self._pw.devices["iPhone 13"]
             context = await self._browser.new_context(**device)
