@@ -18,7 +18,21 @@ SUMMARY_ITEMS = 24
 MAX_BATCH = 6
 CAPTURE_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}")
 TAGS = ("title", "h1", "h2", "h3", "h4", "h5", "h6", "label", "legend", "button", "summary")
-ROLES = ("tab", "button", "heading", "dialog")
+# Choice controls carry the structure of a step-by-step form: which options a screen offers and
+# which one is chosen. Their *state* is reported; a typed or chosen value never is.
+ROLES = (
+    "tab",
+    "button",
+    "heading",
+    "dialog",
+    "radio",
+    "option",
+    "checkbox",
+    "switch",
+    "menuitemradio",
+    "slider",
+)
+CHOICE_TYPES = {"radio", "checkbox"}
 READ_ONLY = ToolAnnotations(
     readOnlyHint=True,
     destructiveHint=False,
@@ -70,6 +84,11 @@ def extract_structure(path: Path, *, compact: bool = False) -> dict[str, object]
         if node.getparent() is not None:
             node.drop_tree()
 
+    # Native radios and checkboxes are dropped below (inputs can hold values), so their checked state
+    # is carried by the label that names them: wrapped (<label><input checked> Large</label>) or
+    # linked by id (<label for=...>). Only the attribute's presence is read, never `value`.
+    checked_ids = {node.get("id") for node in checked_choices(document) if node.get("id")}
+
     items: list[dict[str, str]] = []
     seen: set[tuple[str, str, str]] = set()
     limit = SUMMARY_ITEMS if compact else MAX_ITEMS
@@ -91,10 +110,17 @@ def extract_structure(path: Path, *, compact: bool = False) -> dict[str, object]
         states = [
             name
             for name in ("selected", "pressed", "checked", "expanded", "disabled")
-            if node.get(f"aria-{name}") == "true" or (name == "disabled" and "disabled" in node.attrib)
+            if node.get(f"aria-{name}") == "true"
+            or (name == "disabled" and "disabled" in node.attrib)
         ]
         if node.get("aria-current", "false") not in {"", "false"}:
             states.append("current")
+        if (
+            tag == "label"
+            and "checked" not in states
+            and (checked_choices(node) or node.get("for") in checked_ids)
+        ):
+            states.append("checked")
         state = ",".join(states)
         key = (kind, label, state)
         if compact and key in seen:
@@ -105,8 +131,35 @@ def extract_structure(path: Path, *, compact: bool = False) -> dict[str, object]
         item = {"kind": kind, "label": label}
         if state:
             item["state"] = state
+        bounds = slider_bounds(node, role)
+        if bounds:
+            item["range"] = bounds
         items.append(item)
     return {"items": items, "truncated": False}
+
+
+def checked_choices(node: lxml_html.HtmlElement) -> list[lxml_html.HtmlElement]:
+    """Checked native radios and checkboxes under ``node`` (presence of ``checked`` only)."""
+    return [
+        i
+        for i in node.iter("input")
+        if i.get("checked") is not None and (i.get("type") or "").lower() in CHOICE_TYPES
+    ]
+
+
+def slider_bounds(node: lxml_html.HtmlElement, role: str) -> str:
+    """The allowed range of a slider ("21-45"), from its declared bounds only.
+
+    The current position (aria-valuenow, aria-valuetext, value) is the person's input and is never
+    returned. Bounds that are not plain numbers are left out rather than echoed.
+    """
+    if role != "slider":
+        return ""
+    low, high = node.get("aria-valuemin", ""), node.get("aria-valuemax", "")
+    number = re.compile(r"-?\d{1,9}(\.\d{1,4})?")
+    if number.fullmatch(low) and number.fullmatch(high):
+        return f"{low}-{high}"
+    return ""
 
 
 def make_server(root: Path, port: int = 8765) -> FastMCP[object]:

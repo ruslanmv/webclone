@@ -34,7 +34,10 @@ Open the client and ask: “Compare the approved captures and list the controls 
 `compare_captures` discovers and summarizes the first four screens in one call, with `next_offset`
 for the next page. To compare specific screens, pass up to six IDs in the desired order. A missing
 capture is reported inline without discarding the other results. Each summary removes duplicate
-controls, keeps explicit selection states, and lists up to 24 items. Call `inspect_capture` for a
+controls, keeps explicit selection states, and lists up to 24 items. Choice controls (radio,
+option, checkbox, switch, and labels of checked native radios and checkboxes) report whether they
+are chosen, and sliders report their declared range (`"range": "21-45"`); typed or chosen values,
+including a slider's current position, are never returned. Call `inspect_capture` for a
 detailed view when a screen is marked `truncated`.
 
 ## ChatGPT (including when using Codex in ChatGPT)

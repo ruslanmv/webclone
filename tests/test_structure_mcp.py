@@ -3,7 +3,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from webclone.structure_mcp import MAX_BYTES, SUMMARY_ITEMS, capture_path, extract_structure, make_server
+from webclone.structure_mcp import (
+    MAX_BYTES,
+    SUMMARY_ITEMS,
+    capture_path,
+    extract_structure,
+    make_server,
+)
 
 
 class StructureMcpTest(unittest.TestCase):
@@ -15,7 +21,7 @@ class StructureMcpTest(unittest.TestCase):
 
     def test_returns_structure_without_field_values_or_page_code(self) -> None:
         self.path.write_text(
-            '<h1>Basics</h1><script>secret-script</script><label>Age</label>'
+            "<h1>Basics</h1><script>secret-script</script><label>Age</label>"
             '<input value="secret-value"><textarea>secret-text</textarea>'
             '<button hidden>hidden button</button><button aria-label="Next">→</button>'
             '<div role="tab">Appearance</div>',
@@ -33,6 +39,34 @@ class StructureMcpTest(unittest.TestCase):
                 "truncated": False,
             },
         )
+
+    def test_choice_controls_report_state_and_bounds_but_never_values(self) -> None:
+        self.path.write_text(
+            '<div role="radio" aria-checked="true">Curvy</div><div role="radio" aria-checked="false">Slim</div>'
+            '<label><input type="radio" name="b" value="secret-a" checked> Large</label>'
+            '<label for="m">Medium</label><input type="radio" id="m" name="b" value="secret-b">'
+            '<input type="checkbox" id="t" checked><label for="t">Tattoos</label>'
+            '<div role="option" aria-selected="true">Blonde</div>'
+            '<div role="slider" aria-label="Age" aria-valuemin="18" aria-valuemax="55"'
+            ' aria-valuenow="secret-27" aria-valuetext="secret-27 years"></div>'
+            '<div role="slider" aria-label="Mood" aria-valuemin="low" aria-valuemax="high"></div>',
+            encoding="utf-8",
+        )
+        items = extract_structure(self.path)["items"]
+        self.assertEqual(
+            items,
+            [
+                {"kind": "radio", "label": "Curvy", "state": "checked"},
+                {"kind": "radio", "label": "Slim"},
+                {"kind": "label", "label": "Large", "state": "checked"},
+                {"kind": "label", "label": "Medium"},
+                {"kind": "label", "label": "Tattoos", "state": "checked"},
+                {"kind": "option", "label": "Blonde", "state": "selected"},
+                {"kind": "slider", "label": "Age", "range": "18-55"},
+                {"kind": "slider", "label": "Mood"},
+            ],
+        )
+        self.assertNotIn("secret", repr(items))
 
     def test_refuses_out_of_scope_and_oversize_captures(self) -> None:
         with self.assertRaisesRegex(ValueError, "Invalid capture ID"):
@@ -91,7 +125,9 @@ class StructureMcpTest(unittest.TestCase):
             )
             assert isinstance(explicit, tuple)
             screens = explicit[1]["screens"]
-            self.assertEqual([s["capture_id"] for s in screens], ["02-hair", "missing", "01-basics"])
+            self.assertEqual(
+                [s["capture_id"] for s in screens], ["02-hair", "missing", "01-basics"]
+            )
             self.assertEqual(screens[1]["error"], "Capture not found.")
 
         asyncio.run(compare())
