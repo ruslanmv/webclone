@@ -1,5 +1,8 @@
 # 🤖 WebClone MCP Server - 2-Minute Quick Start
 
+For ChatGPT, Codex, and Claude Code structure analysis, start with the
+[read-only Structure MCP setup](docs/STRUCTURE_MCP.md). The guide below covers the legacy local server.
+
 ## What is This?
 
 WebClone is now an **official MCP (Model Context Protocol) server** that lets AI agents like Claude download websites and files!
