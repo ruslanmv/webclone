@@ -241,6 +241,20 @@ Get information about https://python.org
 
 ---
 
+### 6. Game knowledge base tools
+
+| Tool | Purpose |
+|---|---|
+| `find_game_wiki` | Find the wikis that cover a game |
+| `build_knowledge_base` | Build or refresh a local knowledge base; long builds continue in the background |
+| `knowledge_base_status` | List knowledge bases and running builds |
+| `search_knowledge_base` | Get the best passages for a question, with source URLs |
+| `get_knowledge_page` | Read one whole page |
+
+See [KNOWLEDGE_BASES.md](KNOWLEDGE_BASES.md).
+
+---
+
 ## 💡 Usage Examples
 
 ### Example 1: Clone a Documentation Site

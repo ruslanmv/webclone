@@ -300,6 +300,23 @@ make gui
 ✅ No port conflicts
 ✅ Offline-friendly
 
+### 🎮 Game Knowledge Bases (NEW!)
+
+Ask questions about a game and get answers from its wiki, with sources. In Claude Code:
+
+```text
+/plugin install webclone --marketplace ruslanmv/webclone
+```
+
+Or in the terminal:
+
+```bash
+webclone kb build "Genshin Impact"
+webclone kb search genshin-impact "who is the pyro archon"
+```
+
+The catalog covers 4,906 games, and any MediaWiki site works by URL. Setup for Codex and ChatGPT, options and limits: [docs/KNOWLEDGE_BASES.md](docs/KNOWLEDGE_BASES.md).
+
 ### 🤖 MCP Server for AI Agents (NEW!)
 
 WebClone is now an **official Model Context Protocol (MCP) server**, making website cloning available to AI agents like Claude, CrewAI, and any MCP-compatible framework!
