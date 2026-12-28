@@ -1,0 +1,12 @@
+{
+  "name": "webclone",
+  "interface": { "displayName": "WebClone" },
+  "plugins": [
+    {
+      "name": "webclone",
+      "source": { "source": "local", "path": "./plugins/webclone" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

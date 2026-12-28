@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "webclone": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "webclone[mcp] @ https://github.com/ruslanmv/webclone/archive/refs/heads/master.zip",
+        "webclone-mcp"
+      ]
+    }
+  }
+}

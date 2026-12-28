@@ -25,6 +25,7 @@ from mcp.server.stdio import stdio_server
 from mcp.types import Tool, TextContent
 
 from webclone.core.crawler import AsyncCrawler
+from webclone.mcp.kb_tools import KB_HANDLERS, KB_TOOLS, call_kb_tool
 from webclone.models.config import CrawlConfig, SeleniumConfig
 from webclone.services.selenium_service import SeleniumService
 
@@ -171,6 +172,7 @@ async def list_tools() -> list[Tool]:
                 "required": ["url"],
             },
         ),
+        *KB_TOOLS,
     ]
 
 
@@ -188,6 +190,8 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
         return await list_saved_sessions(arguments)
     elif name == "get_site_info":
         return await get_site_info(arguments)
+    elif name in KB_HANDLERS:
+        return await call_kb_tool(name, arguments)
     else:
         return [
             TextContent(
