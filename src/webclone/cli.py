@@ -19,6 +19,7 @@ from webclone import __version__
 from webclone.core.crawler import AsyncCrawler
 from webclone.core.page_capture import CaptureSelectors
 from webclone.core.paginated_capture import walk_paginated
+from webclone.kb.cli import kb_app
 from webclone.models.config import CrawlConfig, SeleniumConfig
 from webclone.security.har import audit_har_file
 from webclone.security.pentest import (
@@ -37,6 +38,7 @@ app = typer.Typer(
     help="🚀 A blazingly fast, async-first website cloning engine",
     add_completion=False,
 )
+app.add_typer(kb_app, name="kb")
 
 console = Console()
 

@@ -1,0 +1,12 @@
+{
+  "name": "webclone",
+  "version": "1.0.0",
+  "description": "Ask questions about any game: builds a local knowledge base from its wiki and answers with sources.",
+  "author": { "name": "Ruslan Magana" },
+  "homepage": "https://github.com/ruslanmv/webclone",
+  "repository": "https://github.com/ruslanmv/webclone",
+  "license": "Apache-2.0",
+  "keywords": ["games", "wiki", "knowledge-base", "rag", "mcp"],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

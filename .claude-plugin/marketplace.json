@@ -1,0 +1,12 @@
+{
+  "name": "webclone",
+  "description": "WebClone plugins",
+  "owner": { "name": "Ruslan Magana" },
+  "plugins": [
+    {
+      "name": "webclone",
+      "source": "./plugins/webclone",
+      "description": "Ask questions about any game, answered from its wiki with sources."
+    }
+  ]
+}
